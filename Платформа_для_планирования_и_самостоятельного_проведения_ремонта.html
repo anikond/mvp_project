@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RE:Смета — калькулятор ремонта</title>
+<style>
+:root{--ink:#172033;--muted:#667085;--line:#e4e7ec;--bg:#f5f7fb;--pink:#d91b63;--navy:#26345e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Arial,sans-serif}
+header{background:linear-gradient(115deg,#202b52,#394a7d);color:white;padding:28px max(22px,calc((100% - 1120px)/2))}header h1{margin:0 0 6px;font-size:27px}header p{margin:0;color:#e0e6f4}
+main{max-width:1120px;margin:26px auto;padding:0 18px 60px}.notice{background:#fff7df;border:1px solid #f3df9e;padding:13px 16px;border-radius:12px;margin-bottom:18px;color:#664b00}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 5px 20px #18264a08}h2{font-size:19px;margin:0 0 15px}h3{font-size:15px;margin:18px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field{display:flex;flex-direction:column;gap:6px}.field label{font-weight:650;font-size:13px}.hint,.muted{font-size:12px;color:var(--muted)}
+input,select,textarea{width:100%;border:1px solid #cfd5df;border-radius:9px;padding:10px 11px;background:white;color:var(--ink);font:inherit;min-width:0}input:focus,select:focus{outline:2px solid #f6a8c8;border-color:var(--pink)}
+.rooms{display:flex;flex-direction:column;gap:12px}.survey{background:#f8f9fc;border:1px solid var(--line);border-radius:11px;padding:12px;margin-top:12px}.survey h3{margin:0 0 10px}.survey .grid{gap:10px}.recommendation{margin:10px 0 0}.room{border:1px solid var(--line);border-radius:12px;padding:14px}.roomtop{display:grid;grid-template-columns:1.2fr repeat(3,.7fr) 38px;gap:8px;align-items:end}.roomopts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.work-item{display:flex;flex-direction:column;gap:5px;min-width:0}
+.tile-share{display:none}
+.tile-share.visible{display:flex}
+.contractor-choice{display:none;align-items:center;gap:6px;padding:3px 7px;font-size:11px;color:#8b1745}
+.contractor-choice input{width:auto;margin:0;accent-color:var(--pink)}.checkrow .work-item{min-width:190px}.checkrow .smallcheck{align-items:flex-start}
+body.mode-mixed .contractor-choice{display:flex}
+body.mode-pro .contractor-choice{display:none}
+body.mode-self #contractorResults{display:none!important}
+#contractorResults{margin-top:16px}
+@media(max-width:760px){.roomopts{grid-template-columns:1fr 1fr}}
+.check{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:9px;padding:9px;font-size:13px}.check input{width:auto;margin-top:3px;accent-color:var(--pink)}
+button{cursor:pointer}button.primary{background:var(--pink);color:white;border:0;border-radius:10px;padding:12px 20px;font-weight:700}button.secondary{background:white;border:1px solid var(--line);border-radius:10px;padding:10px 15px}
+button.remove{height:40px;border:0;border-radius:8px;background:#fff0f5;color:#b00046;font-size:20px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.hidden{display:none}.total{font-size:27px;font-weight:800;color:#b00046}.warn{background:#fff7df;border:1px solid #f3df9e;border-radius:10px;padding:12px;margin-top:12px;font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13px}th,td{text-align:left;padding:9px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:650}
+.tag{display:inline-block;padding:3px 8px;border-radius:20px;background:#eef2f7;font-size:11px;color:#475467}.market{background:#fff3dc;color:#805400}.source{background:#e8f5ed;color:#17633a}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:20px}.stage{margin:14px 0;padding:12px;border:1px solid var(--line);border-radius:10px}.stage h4{margin:0 0 8px}.subgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.checkrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.smallcheck{display:flex;gap:6px;align-items:center;font-size:13px}.smallcheck input{width:auto}@media print{body{background:white}header{background:#26345e!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}main{max-width:none;margin:0;padding:10px}.card{box-shadow:none;break-inside:avoid}button,.actions,form,.notice,footer{display:none!important}#resultCard{display:block!important;border:0}#resultCard table{font-size:10px}}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.roomtop{grid-template-columns:1fr 1fr}.roomtop .field:first-child{grid-column:1/-1}.roomopts{grid-template-columns:1fr 1fr}.room button.remove{grid-column:2;justify-self:end;width:38px}table{display:block;overflow-x:auto}}
+
+/* RE:СМЕТА — desktop-first visual layer. Calculation logic and form IDs are unchanged. */
+:root{--ink:#17243a;--muted:#718096;--line:#e2e8f0;--bg:#f3f6fb;--pink:#2563eb;--navy:#101c32;--accent:#2563eb;--accent2:#12b8d5;--surface:#fff;--soft:#f7f9fc;--shadow:0 12px 34px rgba(20,39,70,.065)}
+html{scroll-behavior:smooth}body{background:radial-gradient(ellipse at 85% 0%,rgba(37,99,235,.07),transparent 34%),var(--bg);color:var(--ink);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+.app-header{position:relative;overflow:hidden;padding:0 max(28px,calc((100% - 1220px)/2));background:linear-gradient(112deg,#101c32 0%,#172b4d 62%,#1d4777 100%);color:#fff;min-height:290px}
+.app-header:after{content:"";position:absolute;width:480px;height:480px;border:1px solid rgba(133,190,255,.17);border-radius:50%;right:7%;top:-290px;box-shadow:0 0 0 42px rgba(133,190,255,.035),0 0 0 86px rgba(133,190,255,.025);pointer-events:none}
+.hero-inner{max-width:1220px;margin:auto;position:relative;z-index:1;padding:22px 0 28px}.brandline{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.14em;font-weight:800;color:#eaf2ff}.brand-mark{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:linear-gradient(135deg,#36b8ee,#3269ef);font-size:16px;box-shadow:0 5px 16px #1675d955}.local-pill{margin-left:8px;display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid #ffffff25;border-radius:30px;color:#cbd8e9;letter-spacing:0;font-size:11px;font-weight:500}.local-pill i{width:6px;height:6px;border-radius:50%;background:#48d6a0;box-shadow:0 0 0 3px #48d6a022}.hero-copy{padding:27px 0 18px;max-width:650px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.19em;color:#74d7f0;margin-bottom:10px}.hero-copy h1{font-size:clamp(30px,3.2vw,42px);line-height:1.13;letter-spacing:-.04em;margin:0 0 12px;font-weight:760}.hero-copy h1 span{color:#7fd8f2}.hero-copy p{margin:0;max-width:570px;color:#c2d0e3;font-size:14px}.hero-meta{position:absolute;right:2px;bottom:36px;display:flex;gap:26px}.hero-meta div{display:flex;flex-direction:column;gap:2px}.hero-meta b{font-size:19px;color:#80d9f3;letter-spacing:-.04em}.hero-meta span{font-size:11px;color:#c2d0e3}
+main{max-width:1220px;margin:26px auto 0;padding:0 24px 64px}.notice{border:1px solid #cfe2fa;background:#edf6ff;color:#24466f;border-radius:12px;padding:13px 17px;margin:0 0 18px;box-shadow:0 3px 12px #1d4b7a08}.card{background:var(--surface);border:1px solid #e5eaf2;border-radius:16px;padding:25px 27px;margin:16px 0;box-shadow:var(--shadow)}.card h2{display:flex;align-items:center;gap:12px;font-size:18px;letter-spacing:-.025em;margin:0 0 19px;color:#15243b}.card h2:before{content:"";display:block;width:4px;height:23px;border-radius:8px;background:linear-gradient(180deg,var(--accent2),var(--accent));flex:none}.card h3{font-size:14px;font-weight:750;color:#253650;margin:24px 0 11px}.grid{gap:16px 18px}.field{gap:7px}.room-count-field{grid-column:1/-1;padding:15px 17px;border:1px solid #c9def8;border-left:4px solid #2585df;border-radius:11px;background:linear-gradient(100deg,#f0f7ff,#f8fbff)}.room-count-field label{font-size:14px;color:#1f4776}.room-count-field input{max-width:180px;background:#fff}.room-count-field .hint{max-width:760px;font-size:12px;line-height:1.55}.field label{font-size:12px;color:#40516a;font-weight:700;letter-spacing:.01em}.hint,.muted{color:#8290a3;font-size:11px}input,select,textarea{border:1px solid #d8e0eb;border-radius:9px;padding:11px 12px;background:#fbfcfe;color:#1c2b43;font-size:13px;transition:border-color .16s,box-shadow .16s,background .16s}input:hover,select:hover{border-color:#b8c8dd}input:focus,select:focus,textarea:focus{outline:0;border-color:#4385ec;box-shadow:0 0 0 3px #4385ec20;background:#fff}.rooms{gap:14px}.room{border:1px solid #e0e7f0;border-radius:13px;padding:17px;background:linear-gradient(180deg,#fff,#fcfdff);transition:border-color .15s,box-shadow .15s}.room:hover{border-color:#bfd2ec;box-shadow:0 7px 20px #1d3d6610}.roomtop{gap:11px}.roomopts{gap:9px}.survey{background:#f7f9fd;border:1px solid #e5ebf4;border-radius:11px;padding:14px}.check{background:#fff;border-color:#e1e7f0;border-radius:9px;padding:10px 11px;color:#35465f}.check:has(input:checked){border-color:#8bb5f3;background:#f2f7ff}.check input,.smallcheck input{accent-color:var(--accent)}.contractor-choice{color:#315f9e}.actions{gap:10px;margin-top:18px}button{font:inherit;transition:transform .15s,box-shadow .15s,background .15s}button:active{transform:translateY(1px)}button.primary{background:linear-gradient(105deg,#2563eb,#168fc9);border-radius:9px;padding:12px 19px;box-shadow:0 6px 15px #2563eb2a;font-size:13px}button.primary:hover{box-shadow:0 8px 20px #2563eb40;filter:brightness(1.04)}button.secondary{background:#fff;border:1px solid #d9e2ee;border-radius:9px;padding:10px 14px;color:#31435d;font-size:12px;font-weight:650}button.secondary:hover{background:#f4f8fd;border-color:#b8cbe4;color:#1d56a6}button.remove{background:#fff2f2;color:#c34d5d}.total{font-size:34px;letter-spacing:-.045em;color:#1758bd;font-weight:800}.stage{background:#f8fafd;border:1px solid #e5ebf3;border-radius:11px;padding:14px 16px}.stage h4{color:#24436c}.warn{background:#f2f7ff;border:1px solid #d5e5fb;color:#29486e;border-radius:11px;padding:14px 16px}.tag{background:#eaf1fa;color:#3b587b}.market{background:#fff4df;color:#8b5a0a}.source{background:#e6f8ef;color:#18734a}table{font-size:12px;border:1px solid #e6ebf2;border-radius:10px;overflow:hidden}th{background:#f5f8fc;color:#62738b;font-size:10px;text-transform:uppercase;letter-spacing:.06em}th,td{padding:11px 12px;border-bottom:1px solid #e9eef5}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#f9fbfe}#resultCard{border-color:#cdddf2;box-shadow:0 15px 40px #1e4c8014}#resultCard>.actions{border-top:1px solid #e8eef6;padding-top:16px}footer{color:#8a97a9;padding:24px 10px;font-size:11px}
+@media(min-width:1000px){#form{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.8fr);gap:0 18px;align-items:start}#form>section:first-child{grid-row:span 2}#form>section.card{margin:0 0 18px}#form>section:nth-child(2){position:sticky;top:16px}#form>section:nth-child(3){align-self:start}#form>section:nth-child(3) button{width:100%;min-height:48px}#rooms .roomtop{grid-template-columns:1.25fr repeat(3,minmax(80px,.65fr)) 38px}}
+@media(max-width:999px){.hero-meta{position:static;padding-top:10px}.app-header{min-height:0}main{margin-top:18px;padding-left:16px;padding-right:16px}#form{display:block}}
+@media(max-width:760px){.app-header{padding:0 18px}.hero-inner{padding:18px 0 22px}.hero-copy{padding:22px 0 12px}.hero-copy h1{font-size:30px}.hero-meta{gap:20px}.card{padding:19px 16px;border-radius:13px}.grid{grid-template-columns:1fr}.roomtop{grid-template-columns:1fr 1fr}.roomtop .field:first-child{grid-column:1/-1}.roomopts{grid-template-columns:1fr 1fr}.room button.remove{grid-column:2;justify-self:end;width:38px}table{display:block;overflow-x:auto}#form>section:nth-child(2){position:static}}
+@media print{body{background:#fff}.app-header{min-height:0;padding:14px 20px}.hero-meta,.brandline .local-pill{display:none}.hero-copy{padding:8px 0}.hero-copy h1{font-size:24px}main{max-width:none;margin:0;padding:8px}.card{box-shadow:none;border:0;padding:12px}.notice,form,footer{display:none!important}#resultCard{display:block!important;border:0}#resultCard table{font-size:9px}}
+
+
+.work-selection-help{grid-column:1/-1;display:none;gap:4px;padding:12px 14px;margin:12px 0 2px;border:1px solid #c9def8;border-left:4px solid #2585df;border-radius:10px;background:#f1f7ff;color:#28496f;font-size:12px;line-height:1.5}
+.work-selection-help strong{font-size:13px;color:#183b67}
+body.mode-mixed .work-selection-help{display:flex;flex-direction:column}
+body.mode-mixed .work-item:has(.contractorWork:checked){padding:7px;border:1px solid #8bb5f3;border-radius:9px;background:#f2f7ff}
+body.mode-mixed .contractor-choice{align-items:flex-start;padding:6px 7px;border-radius:6px;background:#e8f1ff;color:#174f91;font-size:11px;line-height:1.35}
+body.mode-mixed .contractor-choice input{margin-top:2px;flex:none}
+</style></head>
+<body>
+
+<div id="landing" class="landing-screen">
+  <div class="landing-top"><div class="brandline"><span class="brand-mark">R</span><span>RE:СМЕТА</span><span class="local-pill"><i></i> Работает локально</span></div><button class="profile-icon" type="button" aria-label="Профиль" title="Профиль">♙</button></div>
+  <div class="landing-content"><div class="eyebrow">ПЛАТФОРМА ДЛЯ РЕМОНТА</div><h1>Ремонт становится понятнее,<br><span>когда есть план</span></h1><p class="landing-lead">Инструменты, которые помогают пройти путь от первых замеров до приёмки результата.</p>
+    <div class="feature-grid">
+      <button class="feature-card active" id="openEstimate"><span class="feature-icon">▤</span><span class="feature-kicker">ДОСТУПНО СЕЙЧАС</span><strong>Спланировать ремонт</strong><span>Составьте предварительную смету материалов и работ и получите простой план основных этапов ремонта.</span><span class="feature-link">Перейти к смете <b>→</b></span></button>
+      <button class="feature-card disabled" data-coming><span class="feature-icon">✳</span><span class="feature-kicker">СКОРО</span><strong>Консультант по ремонту</strong><span>ИИ-помощник для вопросов на всех этапах строительства и ремонта — от подготовки до завершения работ.</span><span class="feature-link">Скоро на платформе <b>↗</b></span></button>
+      <button class="feature-card disabled" data-coming><span class="feature-icon">◷</span><span class="feature-kicker">СКОРО</span><strong>Планировщик ремонта</strong><span>Распланируйте этапы и сроки, подготовьте ключевые метрики для контроля качества и приёмки.</span><span class="feature-link">Скоро на платформе <b>↗</b></span></button>
+    </div><div class="landing-foot">RE:СМЕТА · Помогаем планировать ремонт без лишней суеты</div>
+  </div>
+</div>
+<div id="profileModal" class="modal-backdrop hidden" role="dialog" aria-modal="true"><div class="modal-card"><button class="modal-close" type="button" aria-label="Закрыть">×</button><div class="modal-mark">R</div><div class="eyebrow">НЕБОЛЬШОЙ ШАГ ПЕРЕД СТАРТОМ</div><h2>Ремонт начинается не с перфоратора, а с хорошего плана.</h2><p><b>Вы ещё не авторизованы?</b><br>Войдите в аккаунт или зарегистрируйтесь, чтобы сохранить свою смету и не потерять нить ремонта. Пусть хотя бы план будет под контролем!</p><div class="actions"><button class="primary" type="button" id="loginDemo">Войти</button><button class="secondary" type="button" id="registerDemo">Зарегистрироваться</button></div><button class="continue-link" type="button" id="continueGuest">Пока продолжить без входа</button><p class="modal-note">Авторизация пока не подключена — можно свободно продолжить без аккаунта.</p></div></div>
+
+<header class="app-header" id="appHeader"><div class="hero-inner"><div class="brandline"><span class="brand-mark">R</span><span>RE:СМЕТА</span><span class="local-pill"><i></i> Работает локально</span><button class="profile-icon header-profile" type="button" aria-label="Профиль" title="Профиль">♙</button></div><div class="hero-copy"><div class="eyebrow">ПЛАНИРОВАНИЕ РЕМОНТА</div><h1>Рассчитайте бюджет<br><span>ремонта без догадок</span></h1><p>Предварительная смета материалов и работ — с учётом помещений, уровня отделки и участия мастеров.</p></div><div class="hero-meta"><div><b>01</b><span>Параметры</span></div><div><b>02</b><span>Помещения</span></div><div><b>03</b><span>Смета</span></div></div></div></header>
+<main id="appMain">
+
+<form id="form">
+<section class="card"><h2>1. Общие параметры</h2><div class="grid">
+<div class="field room-count-field"><label for="roomCount">Сколько комнат / помещений будут ремонтироваться?</label><input id="roomCount" type="number" min="1" max="30" step="1" value="1"><span class="hint">Укажите только помещения, в которых планируется ремонт. Для каждой комнаты или зоны будет создана отдельная страница с её размерами и отделкой.</span></div>
+<div class="field"><label>Тип жилья</label><select id="housing"><option>Новостройка</option><option>Вторичное жильё</option><option>Частный дом</option><option>Другое</option></select></div>
+<div class="field"><label>Формат участия</label><select id="participation"><option value="self">Делаю сам</option><option value="mixed">Часть работ мастерам</option><option value="pro">Все работы выполняют мастера</option></select></div>
+<div class="field"><label>Регион для расценок</label><select id="region"><option value="1">Средние по России</option><option value="1.15">Город-миллионник (+15%)</option><option value="1.35">Санкт-Петербург / курортный регион (+35%)</option><option value="1.7">Москва и Московская область (+70%)</option><option value=".9">Небольшой город (−10%)</option></select></div>
+<div class="field"><label>Бюджет, ₽</label><input id="budget" type="number" min="0" step="1000" value="500000"></div>
+<div class="field"><label>Бюджет включает</label><select id="budgetType"><option>Материалы и работы</option><option>Только материалы</option><option>Только работы</option><option>Пока не определился</option></select></div><div class="field"><label>Уровень материалов</label><select id="quality"><option value="0.85">Эконом</option><option value="1" selected>Стандарт</option><option value="1.35">Премиум</option></select><span class="hint">Коэффициент влияет на ориентировочную стоимость материалов, а не на технические характеристики.</span></div>
+</div>
+<h3>Комнаты и подбор работ</h3><p class="hint">Для каждой комнаты ответьте на три простых вопроса. Калькулятор предложит набор работ, а вы сможете проверить и скорректировать его. Площадь стен = периметр × высота за вычетом условной площади оконных и дверных проёмов (1,5 и 1,8 м² соответственно).</p>
+<div id="rooms" class="rooms"></div><div class="actions"><button type="button" class="secondary" id="addRoom">＋ Добавить комнату</button></div>
+</section>
+<section class="card"><h2>2. Инженерные системы</h2><p>Кабель, трубы, фитинги и вентиляционные каналы будут предварительно оценены автоматически по общей площади помещений. Это ориентир для бюджета, а не схема монтажа: точные трассы, диаметры, сечения и защиту определяет профильный специалист после осмотра.</p></section>
+
+</form>
+<section class="card hidden" id="resultCard"><h2>Результат расчёта</h2><div id="result"></div><div class="actions"><button type="button" class="secondary" id="copy">Скопировать смету</button><button type="button" class="secondary" id="download">Сохранить TXT</button><button type="button" class="secondary" id="printPdf">Печать / сохранить PDF</button></div></section>
+<footer>Локальное приложение. Не подключается к сайтам и не проверяет наличие товаров. Цены и нормы — ориентиры, не коммерческие предложения. Перед закупкой проверьте цены, упаковку и нормы расхода.</footer>
+</main>
+<script>
+const catalog=[
+{id:'plaster',name:'Штукатурка (базовый ориентир)',unit:'кг',pack:25,price:450,origin:'Из прежнего прайса',cat:'Сухие смеси'},
+{id:'putty',name:'Шпаклёвка Vetonit LR+ silk, 20 кг',unit:'кг',pack:20,price:941,origin:'Из прежнего прайса',cat:'Сухие смеси'},
+{id:'tile',name:'Плитка (базовая выбранная позиция)',unit:'м²',pack:1.425,price:1319.55,origin:'Из прежнего прайса',cat:'Отделка'},
+{id:'primer',name:'Грунтовка Rocks глубокого проникновения, 20 л',unit:'л',pack:20,price:1112,origin:'Из файла',cat:'Подготовка'},
+{id:'adhesive',name:'Клей плиточный Старатели Плюс, 25 кг',unit:'кг',pack:25,price:286,origin:'Из файла',cat:'Отделка'},
+{id:'grout',name:'Затирка цементная, 2 кг',unit:'кг',pack:2,price:87,origin:'Из файла',cat:'Отделка'},
+{id:'waterproof',name:'Гидроизоляция цементная, 20 кг',unit:'кг',pack:20,price:1450,origin:'Оценка рынка РФ',cat:'Подготовка'},
+{id:'screed',name:'Смесь для стяжки пола, 25 кг',unit:'кг',pack:25,price:450,origin:'Оценка рынка РФ',cat:'Пол'},
+{id:'paint',name:'Краска матовая Радуга, 9 л',unit:'л',pack:9,price:2421,origin:'Из файла',cat:'Отделка'},
+{id:'wallpaper',name:'Обои (ориентир по двум позициям из прайса)',unit:'рулон',pack:1,price:2191.5,origin:'Среднее по файлу',cat:'Отделка'},
+{id:'wallGlue',name:'Клей Kleo Optima для бумажных обоев, 0,22 кг',unit:'пачка',pack:1,price:350,origin:'Из файла',cat:'Отделка'},
+{id:'laminate',name:'Ламинат, цена за м²',unit:'м²',pack:1,price:983.41,origin:'Росстат, средняя РФ',cat:'Пол'},
+{id:'underlay',name:'Подложка XPS 3 мм, цена за м²',unit:'м²',pack:1,price:210.60,origin:'Рыночное предложение',cat:'Пол'},
+{id:'linoleum',name:'Линолеум KREAFORTA, цена за м²',unit:'м²',pack:1,price:945,origin:'Из файла',cat:'Пол'},
+{id:'skirting',name:'Плинтус потолочный Де-Багет 2 м',unit:'шт.',pack:1,price:70,origin:'Из файла',cat:'Потолок'},
+{id:'gkl',name:'Гипсокартон стандартный 2500×1200 мм',unit:'лист',pack:1,price:350,origin:'Оценка рынка РФ',cat:'ГКЛ и каркас'},
+{id:'profile',name:'Профиль направляющий Knauf 3 м',unit:'шт.',pack:1,price:395,origin:'Из файла',cat:'ГКЛ и каркас'},
+{id:'cdprofile',name:'Профиль CD-60, 3 м',unit:'шт.',pack:1,price:290,origin:'Оценка рынка РФ',cat:'ГКЛ и каркас'},
+{id:'screw',name:'Саморезы по ГКЛ, упаковка 1000 шт.',unit:'упак.',pack:1,price:380,origin:'Оценка рынка РФ',cat:'ГКЛ и каркас'},
+{id:'cable',name:'Кабель ВВГнг-LS 3×2,5',unit:'м',pack:1,price:100,origin:'Оценка рынка РФ',cat:'Электрика'},
+{id:'socket',name:'Розетка с заземлением, базовая',unit:'шт.',pack:1,price:220,origin:'Оценка рынка РФ',cat:'Электрика'},
+{id:'switch',name:'Выключатель одноклавишный, базовый',unit:'шт.',pack:1,price:180,origin:'Оценка рынка РФ',cat:'Электрика'},
+{id:'light',name:'Вывод / световая точка (без светильника)',unit:'шт.',pack:1,price:250,origin:'Оценка рынка РФ',cat:'Электрика'},
+{id:'pipe',name:'Труба ППР 20 мм',unit:'м',pack:1,price:65,origin:'Оценка рынка РФ',cat:'Сантехника'},
+{id:'fitting',name:'Фитинг ППР 20 мм (средний ориентир)',unit:'шт.',pack:1,price:25,origin:'Оценка рынка РФ',cat:'Сантехника'},
+{id:'vent',name:'Воздуховод Ø100 мм (ориентир за метр)',unit:'м',pack:1,price:350,origin:'Оценка рынка РФ',cat:'Вентиляция'},
+{id:'demolition',name:'Мешки для строительного мусора',unit:'шт.',pack:10,price:180,origin:'Оценка рынка РФ',cat:'Демонтаж'},
+{id:'ceilingPaint',name:'Краска для потолка',unit:'л',pack:9,price:2100,origin:'Оценка рынка РФ',cat:'Потолок'},
+{id:'stretchCeiling',name:'Полотно и комплектующие натяжного потолка (без монтажа)',unit:'м²',pack:1,price:1000,origin:'Оценка рынка РФ',cat:'Потолок'},
+{id:'door',name:'Межкомнатная дверь с базовой фурнитурой',unit:'компл.',pack:1,price:8500,origin:'Оценка рынка РФ',cat:'Двери'},
+{id:'floorBaseboard',name:'Напольный плинтус',unit:'м',pack:1,price:180,origin:'Оценка рынка РФ',cat:'Завершение'},
+{id:'plumbing',name:'Комплект расходных материалов на сантехническую точку',unit:'точка',pack:1,price:1800,origin:'Оценка рынка РФ',cat:'Сантехника'}
+];
+const $=s=>document.querySelector(s),rooms=$('#rooms'),numberFmt=(n,d=2)=>new Intl.NumberFormat('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d,useGrouping:true}).format(Number(n)||0),money=n=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB',minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:true}).format(Number(n)||0);
+function addRoom(name='Комната',l='',w='',h='2.7'){
+ const d=document.createElement('div');d.className='room';
+ d.innerHTML=`<div class="roomtop"><div class="field"><label>Название помещения</label><input class="rn" value="${name}"></div><div class="field"><label>Длина, м</label><input class="rl" type="number" min=".1" step=".1" value="${l}" required></div><div class="field"><label>Ширина, м</label><input class="rw" type="number" min=".1" step=".1" value="${w}" required></div><div class="field"><label>Высота, м</label><input class="rh" type="number" min="1" step=".1" value="${h}" required></div><button type="button" class="remove">×</button></div>
+ <div class="survey">
+ <h3>Подберём работы по вашим ответам</h3>
+ <div class="grid">
+  <div class="field"><label>1. Тип помещения</label><select class="roomType"><option value="living">Жилая комната</option><option value="kitchen">Кухня</option><option value="bath">Ванная / санузел</option><option value="hall">Прихожая / коридор</option><option value="other">Другое помещение</option></select></div>
+  <div class="field"><label>2. Состояние стен</label><select class="wallState"><option value="new">Новые, ровные или почти ровные</option><option value="minor">Есть небольшие трещины и неровности</option><option value="uneven">Стены заметно неровные</option><option value="old">Старое покрытие, требуется подготовка</option></select></div>
+  <div class="field"><label>3. Желаемый результат</label><select class="finishGoal"><option value="paint">Подготовить стены под покраску</option><option value="wallpaper">Подготовить стены под обои</option><option value="tile">Отделать стены плиткой</option><option value="refresh">Освежить стены с минимальными работами</option><option value="gkl">Выровнять стены гипсокартоном</option></select></div>
+ </div>
+ <p class="hint recommendation" aria-live="polite">Выберите параметры — калькулятор автоматически отметит подходящие работы. Их можно будет изменить вручную.</p>
+ </div>
+ <div class="work-selection-help"><strong>Какие работы вы хотите поручить мастерам?</strong><span>Сначала отметьте нужные виды работ выше. Затем поставьте галочку «Эту работу поручить мастеру» прямо под каждой работой, которую должен выполнить специалист. Работы без этой галочки останутся за вами.</span></div>
+ <div class="roomopts">
+ <label class="check"><input class="pl" type="checkbox" checked>Штукатурка стен</label><label class="check"><input class="pu" type="checkbox" checked>Шпаклёвка стен</label><label class="check"><input class="pr" type="checkbox" checked>Грунтовка стен</label>
+ <label class="check"><input class="tileFloor" type="checkbox">Плитка на полу</label><label class="check"><input class="tileWall" type="checkbox">Плитка на стенах</label><label class="check"><input class="hydro" type="checkbox">Гидроизоляция пола</label>
+ <label class="check"><input class="screed" type="checkbox">Стяжка пола</label><label class="check"><input class="paint" type="checkbox">Покраска стен</label><label class="check"><input class="wallpaper" type="checkbox">Обои на стены</label>
+ <label class="check"><input class="laminate" type="checkbox">Ламинат на полу</label><label class="check"><input class="linoleum" type="checkbox">Линолеум на полу</label><label class="check"><input class="skirting" type="checkbox">Потолочный плинтус по периметру</label>
+ <label class="check"><input class="gkl" type="checkbox">Обшивка стен ГКЛ</label><div class="field tile-share"><label>Доля стен под плитку, %</label><input class="tilePct" type="number" min="1" max="100" value="100"></div>
+ <div class="room-extra-panel" style="grid-column:1/-1"><div class="room-extra-heading"><span class="room-extra-icon">＋</span><div><h3>Дополнительные работы и параметры</h3><p>Уточните демонтаж, инженерные точки и другие работы именно для этой комнаты.</p></div></div><div class="checkrow">
+ <div class="work-item"><label class="smallcheck"><input class="demolition" type="checkbox"> Демонтаж старой отделки</label><label class="contractor-choice"><input type="checkbox" class="contractorWork" data-task="demolition"> Эту работу поручить мастеру</label></div><div class="work-item"><label class="smallcheck"><input class="waste" type="checkbox"> Вывоз строительного мусора</label><label class="contractor-choice"><input type="checkbox" class="contractorWork" data-task="waste"> Эту работу поручить мастеру</label></div><div class="work-item"><label class="smallcheck"><input class="ceiling" type="checkbox"> Отделка потолка</label><label class="contractor-choice"><input type="checkbox" class="contractorWork" data-task="ceiling"> Эту работу поручить мастеру</label></div><div class="work-item"><label class="smallcheck"><input class="doorInstall" type="checkbox"> Установка межкомнатной двери</label><label class="contractor-choice"><input type="checkbox" class="contractorWork" data-task="doorInstall"> Эту работу поручить мастеру</label></div><div class="work-item"><label class="smallcheck"><input class="baseboard" type="checkbox"> Монтаж напольного плинтуса</label><label class="contractor-choice"><input type="checkbox" class="contractorWork" data-task="baseboard"> Эту работу поручить мастеру</label></div><div class="work-item"><label class="smallcheck"><input class="electricWork" type="checkbox"> Электромонтаж</label><label class="contractor-choice"><input type="checkbox" class="contractorWork" data-task="electricWork"> Эту работу поручить мастеру</label></div><div class="work-item"><label class="smallcheck"><input class="plumbingWork" type="checkbox"> Монтаж сантехники</label><label class="contractor-choice"><input type="checkbox" class="contractorWork" data-task="plumbingWork"> Эту работу поручить мастеру</label></div>
+ </div><div class="subgrid"><div class="field"><label>Оконные проёмы, шт.</label><input class="windows" type="number" min="0" value="1"></div><div class="field"><label>Дверные проёмы, шт.</label><input class="doors" type="number" min="0" value="1"></div><div class="field"><label>Потолок</label><select class="ceilingType"><option value="none">Без работ</option><option value="paint">Покраска</option><option value="stretch">Натяжной потолок</option><option value="gkl">Гипсокартон</option></select></div><div class="field"><label>Розетки, шт.</label><input class="socketCount" type="number" min="0" value="2"></div><div class="field"><label>Выключатели, шт.</label><input class="switchCount" type="number" min="0" value="1"></div><div class="field"><label>Световые точки, шт.</label><input class="lightCount" type="number" min="0" value="1"></div><div class="field"><label>Сантехнические точки, шт.</label><input class="plumbingPoints" type="number" min="0" value="0"></div><div class="field"><label>Длина новой проводки, м</label><input class="cableLength" type="number" min="0" value="0"><span class="hint">Если неизвестно — оставьте 0: автоматическая оценка не подставляется.</span></div></div><p class="hint">Для кухни и ванной дополнительно укажите реальные точки и оборудование. Инженерные объёмы рассчитываются по введённым точкам, а не только по площади.</p></div>
+ 
+ </div>`;
+ d.querySelectorAll('.roomopts > label.check').forEach(label=>{
+  const task=label.querySelector('input[type="checkbox"]');
+  const key=task.className;
+  const item=document.createElement('div');item.className='work-item';
+  label.parentNode.insertBefore(item,label);item.append(label);
+  const assign=document.createElement('label');assign.className='contractor-choice';
+  assign.innerHTML='<input type="checkbox" class="contractorWork"> Эту работу поручить мастеру';
+  assign.querySelector('input').dataset.task=key;item.append(assign);
+ });
+ const floorChoices=['tileFloor','laminate','linoleum'].map(k=>d.querySelector('.'+k));
+ floorChoices.forEach(ch=>ch.addEventListener('change',()=>{if(ch.checked)floorChoices.filter(x=>x!==ch).forEach(x=>x.checked=false);}));
+ const tileWall=d.querySelector('.tileWall'),tileShare=d.querySelector('.tile-share');
+ const syncTileShare=()=>tileShare.classList.toggle('visible',tileWall.checked);
+ tileWall.addEventListener('change',syncTileShare);syncTileShare();
+ const ceilingType=d.querySelector('.ceilingType'),ceilingCheck=d.querySelector('.ceiling');
+ ceilingType.addEventListener('change',()=>{ceilingCheck.checked=ceilingType.value!=='none';});
+ ceilingCheck.addEventListener('change',()=>{if(!ceilingCheck.checked)ceilingType.value='none';else if(ceilingType.value==='none')ceilingType.value='paint';});
+ const surveySelects=d.querySelectorAll('.roomType,.wallState,.finishGoal');
+ if(/кух/i.test(name))d.querySelector('.roomType').value='kitchen';
+ else if(/ванн|сануз/i.test(name))d.querySelector('.roomType').value='bath';
+ else if(/прихож|коридор/i.test(name))d.querySelector('.roomType').value='hall';
+ const applyRecommendations=()=>{
+  const type=d.querySelector('.roomType').value,state=d.querySelector('.wallState').value,goal=d.querySelector('.finishGoal').value;
+  const selected=new Set();
+  if(state==='uneven'||state==='old') selected.add('pl');
+  if(state==='minor'||state==='uneven'||state==='old') selected.add('pu');
+  if(state!=='new'||goal!=='refresh') selected.add('pr');
+  if(goal==='paint'){selected.add('pu');selected.add('pr');selected.add('paint');}
+  if(goal==='wallpaper'){selected.add('pu');selected.add('pr');selected.add('wallpaper');}
+  if(goal==='tile'){selected.add('pr');selected.add('tileWall');}
+  if(goal==='gkl'){selected.add('gkl');}
+  if(goal==='refresh'){selected.add('pr');selected.add('paint');}
+  if(type==='bath'){selected.add('hydro');selected.add('tileFloor');if(goal==='tile')selected.add('tileWall');}
+  if(type==='kitchen'&&goal==='tile')selected.add('tileFloor');
+  const keys=['pl','pu','pr','tileFloor','tileWall','hydro','screed','paint','wallpaper','laminate','linoleum','skirting','gkl'];
+  keys.forEach(key=>{const input=d.querySelector('.'+key);if(input)input.checked=selected.has(key);});
+  syncTileShare();
+  const labels={pl:'штукатурка',pu:'шпаклёвка',pr:'грунтовка',tileFloor:'плитка на полу',tileWall:'плитка на стенах',hydro:'гидроизоляция пола',paint:'покраска',wallpaper:'обои',gkl:'обшивка гипсокартоном'};
+  const names=[...selected].map(k=>labels[k]).filter(Boolean);
+  d.querySelector('.recommendation').textContent=names.length?'Предложены работы: '+names.join(', ')+'. Проверьте список ниже и при необходимости измените отметки.':'По выбранным параметрам нет автоматических рекомендаций.';
+ };
+ surveySelects.forEach(el=>el.addEventListener('change',applyRecommendations));
+ applyRecommendations();
+ d.querySelector('.remove').onclick=()=>{if(rooms.children.length<=1){alert('Для расчёта нужно оставить хотя бы одно помещение.');return}d.remove()};rooms.append(d);
+}
+addRoom('Кухня');$('#addRoom').onclick=()=>addRoom();
+// Число помещений на первой странице управляет количеством отдельных комнатных шагов.
+const roomCountInput=$('#roomCount');
+function syncRoomCount(){
+ const target=Math.max(1,Math.min(30,Math.floor(Number(roomCountInput.value)||1)));
+ roomCountInput.value=target;
+ while(rooms.children.length<target){
+  const index=rooms.children.length;
+  addRoom(index===0?'Кухня':'Комната '+(index+1));
+ }
+ while(rooms.children.length>target)rooms.lastElementChild.remove();
+}
+roomCountInput.addEventListener('change',syncRoomCount);
+roomCountInput.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();syncRoomCount();}});
+
+function updateParticipationUI(){
+ const mode=$('#participation').value;
+ document.body.classList.remove('mode-self','mode-mixed','mode-pro');
+ document.body.classList.add('mode-'+mode);
+ if(mode==='self')document.querySelectorAll('.contractorWork').forEach(x=>x.checked=false);
+}
+$('#participation').addEventListener('change',updateParticipationUI);updateParticipationUI();
+// Каталог материалов хранится внутри приложения и не показывается клиенту.
+const doneChecks=()=>[...document.querySelectorAll('.room')].map(d=>({d}));
+function qtyCalc(p,need,waste=0){if(!need||need<=0)return {need:0,buy:0,packs:0,cost:0};let adjusted=need*(1+waste/100);let packs=Math.ceil(adjusted/p.pack);return {need,buy:packs*p.pack,packs,cost:packs*p.price,adjusted};}
+let lastText='';
+$('#form').addEventListener('submit',e=>{
+ e.preventDefault();
+ const esc=s=>String(s).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
+ const get=id=>+$('#'+id).value||0;
+ const roomsData=[...rooms.children].map(d=>{
+  let l=+d.querySelector('.rl').value,w=+d.querySelector('.rw').value,h=+d.querySelector('.rh').value;
+  return {d,name:d.querySelector('.rn').value||'Комната',l,w,h,floor:l*w,wall:2*(l+w)*h,perimeter:2*(l+w),
+  on:k=>d.querySelector('.'+k).checked, pct:+d.querySelector('.tilePct').value||0, windows:+d.querySelector('.windows').value||0, doors:+d.querySelector('.doors').value||0, socketCount:+d.querySelector('.socketCount').value||0, switchCount:+d.querySelector('.switchCount').value||0, lightCount:+d.querySelector('.lightCount').value||0, plumbingPoints:+d.querySelector('.plumbingPoints').value||0, cableLength:+d.querySelector('.cableLength').value||0, ceilingType:d.querySelector('.ceilingType').value,
+  plTh:10,puTh:1,scTh:40};
+ });
+ if(!roomsData.length||roomsData.some(r=>!r.l||!r.w||!r.h)){alert('Заполните длину, ширину и высоту всех комнат.');return}
+ const a={floor:0,wall:0,plaster:0,putty:0,primer:0,tile:0,hydro:0,screed:0,paint:0,wallpaper:0,laminate:0,linoleum:0,skirting:0,gkl:0,gklPerim:0,demolition:0,waste:0,ceilingPaint:0,stretchCeiling:0,door:0,floorBaseboard:0,socketCount:0,switchCount:0,lightCount:0,plumbingPoints:0,cableLength:0};
+ for(const r of roomsData){
+  a.floor+=r.floor;const wallNet=Math.max(0,r.wall-r.windows*1.5-r.doors*1.8);a.wall+=wallNet;
+  if(r.on('pl'))a.plaster+=wallNet*0.85*r.plTh;
+  if(r.on('pu'))a.putty+=wallNet*1*r.puTh;
+  if(r.on('pr'))a.primer+=wallNet*0.15;
+  if(r.on('tileFloor'))a.tile+=r.floor;
+  if(r.on('tileWall'))a.tile+=wallNet*Math.min(100,Math.max(0,r.pct||100))/100;
+  if(r.on('hydro'))a.hydro+=r.floor*3;
+  if(r.on('screed'))a.screed+=r.floor*2*r.scTh;
+  if(r.on('paint'))a.paint+=wallNet*0.24;
+  if(r.on('wallpaper'))a.wallpaper+=wallNet;
+  if(r.on('laminate'))a.laminate+=r.floor;
+  if(r.on('linoleum'))a.linoleum+=r.floor;
+  if(r.on('skirting'))a.skirting+=r.perimeter;
+  if(r.on('gkl')){a.gkl+=wallNet;a.gklPerim+=r.perimeter;}
+  if(r.on('demolition'))a.demolition+=wallNet+r.floor; if(r.on('waste'))a.waste+=Math.max(1,Math.ceil((wallNet+r.floor)/20)); if(r.on('ceiling')&&r.ceilingType==='paint')a.ceilingPaint+=r.floor; if(r.on('ceiling')&&r.ceilingType==='stretch')a.stretchCeiling+=r.floor; if(r.on('ceiling')&&r.ceilingType==='gkl'){a.gkl+=r.floor;a.gklPerim+=r.perimeter;} if(r.on('doorInstall'))a.door+=r.doors; if(r.on('baseboard'))a.floorBaseboard+=r.perimeter; a.socketCount+=r.socketCount; a.switchCount+=r.switchCount; a.lightCount+=r.lightCount; a.plumbingPoints+=r.plumbingPoints; a.cableLength+=r.cableLength;
+ }
+ const byId=id=>catalog.find(p=>p.id===id);
+ const needs={
+ plaster:qtyCalc(byId('plaster'),a.plaster,10),
+ putty:qtyCalc(byId('putty'),a.putty,10),
+ primer:qtyCalc(byId('primer'),a.primer,10),
+ tile:qtyCalc(byId('tile'),a.tile,10),
+ adhesive:qtyCalc(byId('adhesive'),a.tile*5,10),
+ grout:qtyCalc(byId('grout'),a.tile*.3,10),
+ waterproof:qtyCalc(byId('waterproof'),a.hydro,10),
+ screed:qtyCalc(byId('screed'),a.screed,10),
+ paint:qtyCalc(byId('paint'),a.paint,10),
+ wallpaper:qtyCalc(byId('wallpaper'),Math.ceil(a.wallpaper/9),10),
+ wallGlue:qtyCalc(byId('wallGlue'),Math.ceil(a.wallpaper/25),0),
+ laminate:qtyCalc(byId('laminate'),a.laminate,10),
+ underlay:qtyCalc(byId('underlay'),a.laminate,10),
+ linoleum:qtyCalc(byId('linoleum'),a.linoleum,10),
+ skirting:qtyCalc(byId('skirting'),Math.ceil(a.skirting/2),10),
+ gkl:qtyCalc(byId('gkl'),Math.ceil(a.gkl/3),10),
+ profile:qtyCalc(byId('profile'),Math.ceil(a.gklPerim/3),10),
+ cdprofile:qtyCalc(byId('cdprofile'),Math.ceil(a.gkl*2.5/3),10),
+ screw:qtyCalc(byId('screw'),a.gkl>0?Math.ceil(a.gkl*20/1000):0,0),
+ cable:qtyCalc(byId('cable'),a.cableLength,10),socket:qtyCalc(byId('socket'),a.socketCount,0),switch:qtyCalc(byId('switch'),a.switchCount,0),light:qtyCalc(byId('light'),a.lightCount,0),
+ pipe:qtyCalc(byId('pipe'),a.plumbingPoints*3,10),fitting:qtyCalc(byId('fitting'),a.plumbingPoints*2,10),vent:qtyCalc(byId('vent'),0,0),
+ demolition:qtyCalc(byId('demolition'),Math.max(Math.ceil(a.demolition/20),a.waste),0),ceilingPaint:qtyCalc(byId('ceilingPaint'),a.ceilingPaint*.12,10),stretchCeiling:qtyCalc(byId('stretchCeiling'),a.stretchCeiling,0),door:qtyCalc(byId('door'),a.door,0),floorBaseboard:qtyCalc(byId('floorBaseboard'),a.floorBaseboard,5),plumbing:qtyCalc(byId('plumbing'),a.plumbingPoints,0)
+ };
+ const laborRates={pl:610,pu:520,pr:60,tileFloor:2020,tileWall:2090,hydro:395,screed:600,paint:450,wallpaper:490,laminate:600,linoleum:430,skirting:140,gkl:800,demolition:450,waste:1200,ceiling:650,doorInstall:3500,baseboard:180,electricWork:1800,plumbingWork:2500};
+ const laborNames={pl:'Штукатурка стен',pu:'Шпаклёвка стен',pr:'Грунтовка стен',tileFloor:'Укладка плитки на пол',tileWall:'Укладка плитки на стены',hydro:'Гидроизоляция пола',screed:'Стяжка пола',paint:'Покраска стен',wallpaper:'Поклейка обоев',laminate:'Укладка ламината',linoleum:'Укладка линолеума',skirting:'Монтаж потолочного плинтуса',gkl:'Обшивка стен ГКЛ',demolition:'Демонтаж старой отделки',waste:'Вывоз мусора',ceiling:'Отделка потолка',doorInstall:'Установка межкомнатной двери',baseboard:'Монтаж напольного плинтуса',electricWork:'Электромонтажные работы',plumbingWork:'Монтаж сантехники'};
+ const regionFactor=+$('#region').value||1, mode=$('#participation').value;
+ const taskQty=(r,key)=>({pl:Math.max(0,r.wall-r.windows*1.5-r.doors*1.8),pu:Math.max(0,r.wall-r.windows*1.5-r.doors*1.8),pr:Math.max(0,r.wall-r.windows*1.5-r.doors*1.8),tileFloor:r.floor,tileWall:Math.max(0,r.wall-r.windows*1.5-r.doors*1.8)*Math.min(100,Math.max(0,r.pct||100))/100,hydro:r.floor,screed:r.floor,paint:Math.max(0,r.wall-r.windows*1.5-r.doors*1.8),wallpaper:Math.max(0,r.wall-r.windows*1.5-r.doors*1.8),laminate:r.floor,linoleum:r.floor,skirting:r.perimeter,gkl:Math.max(0,r.wall-r.windows*1.5-r.doors*1.8),demolition:Math.max(0,r.wall-r.windows*1.5-r.doors*1.8)+r.floor,waste:r.on('waste')?Math.max(1,Math.ceil((Math.max(0,r.wall-r.windows*1.5-r.doors*1.8)+r.floor)/20)):0,ceiling:r.on('ceiling')&&r.ceilingType!=='none'?r.floor:0,doorInstall:r.doors,baseboard:r.perimeter,electricWork:r.cableLength>0?r.cableLength:(r.socketCount+r.switchCount+r.lightCount)*3,plumbingWork:r.plumbingPoints}[key]||0);
+ const laborItems=[];
+ if(mode!=='self') for(const r of roomsData){
+  for(const [key,name] of Object.entries(laborNames)){
+   if(!r.on(key))continue;
+   const assigned=mode==='pro'||r.d.querySelector('.contractorWork[data-task="'+key+'"]')?.checked;
+   const qty=taskQty(r,key);
+   if(assigned&&qty>0)laborItems.push({name,qty,unit:['skirting','baseboard'].includes(key)?'м':(['doorInstall','waste'].includes(key)?'шт.':(['electricWork','plumbingWork'].includes(key)?(key==='electricWork'?'м':'точка'):'м²')),rate:laborRates[key],room:r.name,key});
+  }
+ }
+ const laborTotal=laborItems.reduce((sum,x)=>sum+x.qty*x.rate*regionFactor,0);
+ const laborRows=laborItems.map(x=>`<tr><td>${esc(x.room)}</td><td>${x.name}</td><td>${numberFmt(x.qty,1)} ${x.unit}</td><td>${money(x.rate*regionFactor)}</td><td>${money(x.qty*x.rate*regionFactor)}</td></tr>`).join('');
+ const qualityFactor=+$('#quality').value||1;Object.values(needs).forEach(c=>{c.cost*=qualityFactor});
+ const rows=Object.entries(needs).filter(([id,c])=>c.need>0).map(([id,c])=>{let p=byId(id);return `<tr><td>${esc(p.name)}<br><span class="muted">${p.origin}</span></td><td>${numberFmt(c.need,2)} ${p.unit}</td><td>${c.packs} × ${p.pack} ${p.unit}</td><td>${money(p.price*qualityFactor)}</td><td>${money(c.cost)}</td></tr>`}).join('');
+ const total=Object.values(needs).reduce((s,c)=>s+c.cost,0),reserve=total*10/100,materialsTotal=total+reserve,grand=materialsTotal+laborTotal,budget=get('budget');
+ const budgetType=$('#budgetType').value;
+ const comparisonTotal=budgetType==='Только материалы'?materialsTotal:budgetType==='Только работы'?laborTotal:grand;
+ const lowEstimate=comparisonTotal*.9,highEstimate=comparisonTotal*1.2;
+ const budgetStatus=budget<=0?'Укажите бюджет, чтобы оценить его достаточность.':budget>=highEstimate?'Бюджета должно хватить даже с учётом верхней границы оценки.':budget>=lowEstimate?'Бюджет близок к расчётному: вероятно, хватит при экономии и контроле расходов, но запас небольшой.':'По текущей оценке бюджета, скорее всего, не хватит даже при нижней границе расходов.';
+ const budgetStatusClass=budget<=0?'':budget>=highEstimate?'source':'market';
+ const budgetBasis=budgetType==='Только материалы'?'материалы с резервом':budgetType==='Только работы'?'работы подрядчиков':'материалы с резервом и работы';
+ const roomRows=roomsData.map(r=>`<tr><td>${esc(r.name)}</td><td>${numberFmt(r.floor,2)}</td><td>${numberFmt(r.wall,2)}</td><td>${numberFmt(r.perimeter,2)}</td></tr>`).join('');
+ const names={plaster:'Штукатурка',putty:'Шпаклёвка',primer:'Грунтовка',tile:'Плитка',adhesive:'Плиточный клей',grout:'Затирка',waterproof:'Гидроизоляция',screed:'Стяжка',paint:'Краска',wallpaper:'Обои',wallGlue:'Обойный клей',laminate:'Ламинат',underlay:'Подложка',linoleum:'Линолеум',skirting:'Плинтус',gkl:'Гипсокартон',profile:'Направляющий профиль',cdprofile:'Профиль CD-60',screw:'Саморезы',cable:'Кабель',socket:'Розетки',switch:'Выключатели',light:'Световые точки',pipe:'Труба ППР',fitting:'Фитинги',vent:'Воздуховод',demolition:'Мешки для мусора',ceilingPaint:'Краска для потолка',stretchCeiling:'Натяжной потолок',door:'Межкомнатная дверь',floorBaseboard:'Напольный плинтус',plumbing:'Расходники сантехники'};
+ const roomTxt=roomsData.map(r=>`${r.name}: пол ${numberFmt(r.floor,2)} м²; стены ${numberFmt(r.wall,2)} м²; периметр ${numberFmt(r.perimeter,2)} м`).join('\n');
+ const detail=Object.entries(needs).filter(([id,c])=>c.need>0).map(([id,c])=>`${names[id]}: потребность ${numberFmt(c.need,2)} ${byId(id).unit}; закупка ${c.packs} уп.; сумма ${money(c.cost)}; источник цены: ${byId(id).origin}`).join('\n');
+ const textOut=`ПРЕДВАРИТЕЛЬНАЯ СМЕТА\nТип жилья: ${$('#housing').value}; формат: ${{self:'Делаю сам',mixed:'Часть работ мастерам',pro:'Все работы выполняют мастера'}[mode]}\nБюджет: ${money(budget)} (${$('#budgetType').value})\n\nПОМЕЩЕНИЯ\n${roomTxt}\n\nМАТЕРИАЛЫ\n${detail}\n\nМатериалы: ${money(total)}\nРезерв 10%: ${money(reserve)}\nРаботы подрядчиков: ${money(laborTotal)}\nРегиональный коэффициент: ×${regionFactor}\nИТОГО: ${money(grand)}\nРазница с бюджетом по выбранному составу: ${money(budget-comparisonTotal)}\nПогрешность-плановый диапазон (${budgetBasis}): ${money(lowEstimate)} — ${money(highEstimate)} (−10% / +20%).\nОценка бюджета: ${budgetStatus}\n\nЭлектроточки разделены на розетки, выключатели и световые точки; кабель учитывается по введённой длине. Трубы и фитинги оценены условно по 3 м и 2 шт. на сантехническую точку. Это не проект. Нормы расхода и толщины заданы внутри калькулятора по типовым допущениям; площади проёмов вычитаются по условным средним размерам. Цены материалов ориентировочные. Стоимость работ — рыночный ориентир, зависит от региона, состояния основания и объёма.`;
+ $('#result').innerHTML=`<div class="total">${money(grand)}</div><p>Материалы с резервом: ${money(materialsTotal)} · Работы: ${money(laborTotal)} · Бюджет: ${money(budget)}</p>
+ <h3>Площади</h3><table><thead><tr><th>Помещение</th><th>Пол, м²</th><th>Стены, м²</th><th>Периметр, м</th></tr></thead><tbody>${roomRows}</tbody></table>
+ <h3>Этапы ремонта</h3><div class="stage"><h4>1. Демонтаж и подготовка</h4>Демонтаж старой отделки и расходники для вывоза мусора — если отмечены в помещениях.</div><div class="stage"><h4>2. Черновые работы</h4>Штукатурка, шпаклёвка, грунтовка, гидроизоляция и стяжка.</div><div class="stage"><h4>3. Инженерные системы</h4>Электроточки, кабель по введённой длине, сантехнические точки и ориентировочные трубы.</div><div class="stage"><h4>4. Чистовая отделка</h4>Плитка, покраска, обои, напольные покрытия, потолки.</div><div class="stage"><h4>5. Завершение</h4>Двери и плинтусы.</div><h3>Материалы</h3><table><thead><tr><th>Материал</th><th>Расчётная потребность</th><th>К закупке</th><th>Цена упаковки / единицы</th><th>Стоимость</th></tr></thead><tbody>${rows||'<tr><td colspan="5">Не выбраны работы или не введены объёмы.</td></tr>'}</tbody></table>
+ <div id="contractorResults" ${mode==='self'?'style="display:none"':''}><h3>Прайс услуг подрядчиков</h3><p class="hint">${mode==='mixed'?'В таблице только работы, которым вы поставили отметку «Отдать подрядчику» в соответствующих комнатах.':'В таблице все выбранные в комнатах виды работ.'} Материалы рассчитываются отдельно и остаются в смете.</p>
+ <table><thead><tr><th>Комната</th><th>Услуга</th><th>Объём</th><th>Ставка</th><th>Стоимость</th></tr></thead><tbody>${laborRows||'<tr><td colspan="5">Не выбраны работы для подрядчика.</td></tr>'}</tbody></table></div>
+ <h3>Погрешность сметы и достаточность бюджета</h3><div class="warn"><b>Ориентировочный диапазон: ${money(lowEstimate)} — ${money(highEstimate)}</b><br>Для планирования заложена возможная погрешность от −10% до +20% относительно расчёта (${budgetBasis}). Это не статистическая гарантия: фактическое отклонение может быть больше из-за скрытых работ, состояния оснований, изменения цен и уточнения объёмов.<br><br><b>Бюджет: ${money(budget)}</b><br><span class="tag ${budgetStatusClass}">${budgetStatus}</span></div>
+ <div class="warn">Важно: это ориентировочная смета. Расход зависит от основания, толщины слоя, производителя и технологии. По гипсокартону использована упрощённая оценка листов и профиля; по обоям — условная полезная площадь 9 м² на рулон. Инженерные объёмы рассчитаны по усреднённым коэффициентам площади, без учёта реальных трасс. Не заменяет проект и замер.</div>`;
+ lastText=textOut;hasCalculated=true;window.__estimateCalculated=true;
+});
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(lastText);alert('Смета скопирована')}catch(e){alert('Не удалось скопировать. Используйте сохранение TXT.')}};
+$('#printPdf').onclick=()=>window.print();
+$('#download').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lastText],{type:'text/plain;charset=utf-8'}));a.download='smeta-remonta.txt';a.click();URL.revokeObjectURL(a.href)};
+</script>
+<style>
+.landing-screen{min-height:100vh;background:radial-gradient(ellipse at 82% 10%,#dcecff 0,transparent 32%),#f4f7fc;color:#17243a}.landing-top{max-width:1220px;margin:auto;padding:26px 28px;display:flex;align-items:center;justify-content:space-between}.landing-top .brandline{color:#17243a}.landing-top .local-pill{color:#61728b;border-color:#d6e0ed}.landing-content{max-width:1220px;margin:42px auto;padding:0 28px}.landing-content h1{font-size:clamp(34px,4vw,54px);line-height:1.08;letter-spacing:-.045em;margin:12px 0;color:#14243d}.landing-content h1 span{color:#2670d9}.landing-lead{font-size:16px;color:#63738b;max-width:650px;margin:0 0 34px}.feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.feature-card{min-height:290px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:25px;border:1px solid #e0e8f2;border-radius:18px;background:#fff;box-shadow:0 12px 34px #142b4b0b;color:#263750}.feature-card.active{border-color:#9fc4f5;box-shadow:0 14px 36px #2866b51a}.feature-card:not(.disabled):hover{transform:translateY(-3px);box-shadow:0 18px 38px #142b4b16}.feature-card.disabled{cursor:not-allowed;background:#f9fbfe;color:#7e8ba0}.feature-icon{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#eaf3ff;color:#2670d9;font-size:23px}.feature-kicker{font-size:10px;font-weight:800;letter-spacing:.13em;color:#3480d8}.feature-card strong{font-size:20px;letter-spacing:-.025em}.feature-card>span:nth-of-type(3){font-size:13px;line-height:1.6;color:#718096}.feature-link{margin-top:auto;color:#2168c8;font-size:13px;font-weight:750}.feature-card.disabled .feature-link{color:#8b98aa}.landing-foot{margin-top:42px;color:#8b98aa;font-size:11px}.profile-icon{width:40px;height:40px;border-radius:50%;border:1px solid #d8e2ef;background:#fff;color:#2e4b70;font-size:20px;display:grid;place-items:center;box-shadow:0 4px 12px #172b4b0b}.header-profile{margin-left:auto}.modal-backdrop{position:fixed;inset:0;z-index:1000;background:#0d1b30a8;display:grid;place-items:center;padding:20px}.modal-backdrop.hidden{display:none!important}.modal-card{position:relative;width:min(480px,100%);background:#fff;border-radius:20px;padding:34px;box-shadow:0 25px 80px #07152a55}.modal-card h2{font-size:25px;line-height:1.2;letter-spacing:-.03em;margin:10px 0 14px}.modal-card p{color:#64748b;font-size:14px}.modal-mark{width:42px;height:42px;display:grid;place-items:center;background:linear-gradient(135deg,#36b8ee,#3269ef);color:#fff;border-radius:12px;font-weight:800;margin-bottom:20px}.modal-close{position:absolute;right:16px;top:12px;border:0;background:transparent;font-size:26px;color:#8492a6}.continue-link{margin-top:14px;border:0;background:none;color:#2563eb;font-weight:700;padding:8px 0}.modal-note{font-size:11px!important;color:#9aa6b6!important;margin:6px 0 0}.wizard-bar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 16px;padding:15px 18px;background:#fff;border:1px solid #e3eaf3;border-radius:14px}.wizard-title{font-weight:750;color:#1c3557}.wizard-progress{height:6px;background:#e9eff7;border-radius:10px;overflow:hidden;flex:1;max-width:300px}.wizard-progress span{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#12b8d5);transition:width .2s}.wizard-nav{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:14px 0 22px}.wizard-nav-left{display:flex;align-items:center;gap:8px}.wizard-home{white-space:nowrap}.wizard-room-hidden{display:none!important}.wizard-step-hidden{display:none!important}.header-profile{position:absolute;right:max(28px,calc((100% - 1220px)/2));top:24px}.brandline{padding-right:52px}
+@media(max-width:850px){.feature-grid{grid-template-columns:1fr}.feature-card{min-height:220px}.landing-content{margin:24px auto}.header-profile{right:18px}.wizard-bar{flex-wrap:wrap}.wizard-progress{max-width:none;flex-basis:100%;order:3}}
+.wizard-bar{display:block;padding:13px 16px}.wizard-step-list{display:flex;align-items:stretch;gap:7px;overflow-x:auto;padding:2px 1px 10px}.wizard-step-link{display:flex;align-items:center;gap:8px;flex:1 0 auto;min-width:0;border:1px solid #e1e8f2;background:#f8fafd;color:#5e6f86;border-radius:10px;padding:8px 11px;text-align:left;font-size:11px;font-weight:650}.wizard-step-link:hover{border-color:#9bbce9;background:#f1f6ff}.wizard-step-link.active{background:#eaf3ff;border-color:#76a9ed;color:#174f9d;box-shadow:inset 0 0 0 1px #76a9ed}.wizard-step-link.completed .wizard-step-number{background:#dff5ed;color:#16805a}.wizard-step-number{display:grid;place-items:center;flex:none;width:23px;height:23px;border-radius:50%;background:#e8edf5;color:#64748b;font-size:11px}.wizard-step-link.active .wizard-step-number{background:#2563eb;color:#fff}.wizard-step-name{white-space:nowrap}.wizard-progress{max-width:none;height:4px;margin:2px 0 7px}.wizard-count{display:block;text-align:right}.room-extra-panel{margin-top:20px;padding:18px 20px;border:1px solid #cbdcf3;border-radius:14px;background:linear-gradient(135deg,#f3f8ff 0%,#f8fbff 60%,#f0f8fc 100%);box-shadow:inset 4px 0 0 #35a9d2}.room-extra-heading{display:flex;align-items:center;gap:12px;margin-bottom:12px}.room-extra-heading h3{margin:0 0 3px!important;font-size:15px!important;color:#1c3e68!important}.room-extra-heading p{margin:0;color:#71839a;font-size:12px}.room-extra-icon{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:10px;background:#e0efff;color:#2475c9;font-size:21px;font-weight:700}.room-extra-panel .checkrow{margin-top:4px}.room-extra-panel .subgrid{margin-top:16px}.room-extra-panel>p.hint{margin:14px 0 0;color:#647994}
+@media(max-width:850px){.wizard-step-link{flex:0 0 auto}.wizard-step-name{white-space:normal;max-width:130px}.room-extra-panel{padding:14px}}
+
+</style>
+<script>
+(()=>{
+ const $=s=>document.querySelector(s), landing=$('#landing'), header=$('#appHeader'), main=$('#appMain'), form=$('#form'), modal=$('#profileModal');
+ let started=false, step=0, steps=[], hasCalculated=false;
+ const openModal=()=>modal.classList.remove('hidden'), closeModal=()=>modal.classList.add('hidden');
+ document.querySelectorAll('.profile-icon').forEach(b=>b.addEventListener('click',openModal));
+ document.querySelectorAll('[data-coming]').forEach(b=>b.addEventListener('click',()=>alert('Будет реализовано в последующих обновлениях платформы. Приносим извинения за неудобства')));
+ $('#openEstimate').addEventListener('click',()=>{landing.classList.add('hidden');header.classList.remove('hidden');main.classList.remove('hidden');if(localStorage.getItem('reSmetaAuthPromptSeen')==='1'){closeModal();startWizard()}else openModal();});
+ const dismissAuthModal=()=>{localStorage.setItem('reSmetaAuthPromptSeen','1');closeModal();startWizard()};
+ $('.modal-close').addEventListener('click',dismissAuthModal);
+ $('#continueGuest').addEventListener('click',dismissAuthModal);
+ $('#loginDemo').addEventListener('click',dismissAuthModal);
+ $('#registerDemo').addEventListener('click',dismissAuthModal);
+ function buildSteps(){
+   const sections=[...form.querySelectorAll(':scope > section')];
+   const general=sections[0], engineering=sections[1];engineering.id='engineeringSection';
+   const roomHost=$('#rooms'), roomAdd=$('#addRoom').parentElement;
+   if(!$('#roomSection')){const roomSection=document.createElement('section');roomSection.id='roomSection';roomSection.className='card';const h=general.querySelector('h3'), intro=h?.nextElementSibling;roomSection.append(h,intro,roomHost,roomAdd);general.after(roomSection);}
+   steps=[{name:'Общие параметры',node:general,kind:'general'}];
+   [...roomHost.children].forEach((node,i)=>steps.push({name:'Комната '+(i+1),node,kind:'room'}));
+   steps.push({name:'Дополнительные параметры',node:null,kind:'extra'});
+   steps.push({name:'Инженерные системы и расчёт',node:engineering,kind:'engineering'},{name:'Результат сметы',node:$('#resultCard'),kind:'result'});
+   let bar=$('#wizardBar');if(!bar){bar=document.createElement('div');bar.id='wizardBar';bar.className='wizard-bar';form.before(bar)}
+   let nav=$('#wizardNav');if(!nav){nav=document.createElement('div');nav.id='wizardNav';nav.className='wizard-nav';form.after(nav)}
+   // room cards are displayed one at a time; the add button remains on the room screen
+   renderStep();
+ }
+ function renderStep(){
+   const roomHost=$('#rooms'), general=form.querySelector(':scope > section:first-child');
+   const rooms=[...roomHost.children], roomSection=$('#roomSection'), engineering=$('#engineeringSection');
+   // Rebuild room steps so additions/removals keep the sequence accurate.
+   steps=[{name:'Общие параметры',node:general,kind:'general'},...rooms.map((node,i)=>({name:'Комната '+(i+1),node,kind:'room'})),{name:'Дополнительные параметры',node:null,kind:'extra'},{name:'Инженерные системы и расчёт',node:engineering,kind:'engineering'},{name:'Результат сметы',node:$('#resultCard'),kind:'result'}];
+   step=Math.max(0,Math.min(step,steps.length-1));
+   general.classList.toggle('wizard-step-hidden',steps[step].kind!=='general');
+   roomSection.classList.toggle('wizard-step-hidden',steps[step].kind!=='room');
+   engineering.classList.toggle('wizard-step-hidden',steps[step].kind!=='engineering');
+   const showResult=steps[step].kind==='result'&&hasCalculated;$('#resultCard').classList.toggle('hidden',!showResult);
+   rooms.forEach((r,i)=>r.classList.toggle('wizard-room-hidden',!(steps[step].kind==='room'&&steps[step].node===r)));
+   // Move the room add control visually into the current room step only.
+   $('#addRoom').parentElement.classList.remove('wizard-step-hidden');
+   const extra=steps[step].kind==='extra';let extraCard=$('#extraStepCard');
+   if(!extraCard){extraCard=document.createElement('section');extraCard.id='extraStepCard';extraCard.className='card wizard-step-hidden';extraCard.innerHTML='<h2>Дополнительные параметры</h2><p>Основные параметры, комнаты и пожелания по отделке уже собраны. Проверьте, что все помещения добавлены и исходные данные указаны верно. Дополнительные инженерные объёмы будут оценены на следующем шаге.</p><div class="warn">Подсказка: после расчёта вы сможете вернуться к любому шагу и изменить данные — заполненные значения сохранятся.</div>';form.insertBefore(extraCard,engineering);}
+   extraCard.classList.toggle('wizard-step-hidden',!extra);
+   const current=steps[step];
+   $('#wizardBar').innerHTML='<div class="wizard-step-list">'+steps.map((item,i)=>'<button type="button" class="wizard-step-link '+(i===step?'active':'')+' '+(i<step?'completed':'')+'" data-step="'+i+'" '+(item.kind==='result'&&!hasCalculated?'disabled':'')+'><span class="wizard-step-number">'+(i+1)+'</span><span class="wizard-step-name">'+item.name+'</span></button>').join('')+'</div><div class="wizard-progress"><span style="width:'+Math.round((step+1)/steps.length*100)+'%"></span></div><div class="muted wizard-count">Шаг '+(step+1)+' из '+steps.length+'</div>';
+   $('#wizardBar').querySelectorAll('[data-step]').forEach(btn=>btn.addEventListener('click',()=>{step=Number(btn.dataset.step);renderStep();window.scrollTo({top:0,behavior:'smooth'})}));
+   $('#wizardNav').innerHTML='<div class="wizard-nav-left"><button type="button" class="secondary" id="wizardBack" '+(step===0?'disabled':'')+'>← Назад</button>'+'<button type="button" class="secondary wizard-home" id="wizardLanding">На главную</button>'+'</div><span class="muted">Данные сохраняются при переходе между шагами</span>'+(current.kind==='result'?'<button type="button" class="primary" id="wizardNewEstimate">Сформировать новую смету</button>':'<button type="button" class="primary" id="wizardNext">'+(current.kind==='engineering'?'Рассчитать смету':'Продолжить →')+'</button>');
+   $('#wizardBack').onclick=()=>{step--;renderStep();window.scrollTo({top:0,behavior:'smooth'})};
+   $('#wizardLanding').onclick=()=>{header.classList.add('hidden');main.classList.add('hidden');landing.classList.remove('hidden');window.scrollTo({top:0,behavior:'smooth'})};
+   if(current.kind==='result'){$('#wizardNewEstimate').onclick=()=>{if(!confirm('Сформировать новую смету? Текущие параметры будут очищены.'))return;localStorage.setItem('reSmetaAuthPromptSeen','1');localStorage.setItem('reSmetaStartNewEstimate','1');location.reload()};return;}
+   $('#wizardNext').onclick=()=>{
+     if(current.kind==='general'){
+       const inputs=['housing','participation','region','budget','budgetType','quality'];
+       if(inputs.some(id=>!$('#'+id).value)){alert('Проверьте общие параметры.');return}
+     }
+     if(current.kind==='room'){
+       const r=current.node;if(!r.querySelector('.rl').value||!r.querySelector('.rw').value||!r.querySelector('.rh').value){alert('Заполните длину, ширину и высоту комнаты.');return}
+     }
+     if(current.kind==='engineering'){form.requestSubmit();return}
+     step++;renderStep();window.scrollTo({top:0,behavior:'smooth'});
+   };
+ }
+ function startWizard(){if(!started){started=true;buildSteps()}else{step=0;renderStep()}header.classList.remove('hidden');main.classList.remove('hidden');}
+ // Keep wizard room list synchronized when a room is added or removed.
+ const roomHost=$('#rooms');new MutationObserver(()=>{if($('#roomCount'))$('#roomCount').value=Math.max(1,roomHost.children.length);if(started){const current=steps[step];if(current?.kind==='room'){const idx=[...roomHost.children].indexOf(current.node);if(idx>=0)step=idx+1;else step=Math.min(step,Math.max(1,roomHost.children.length));}renderStep()}}).observe(roomHost,{childList:true});
+ // The existing result action row is extended without changing calculation logic.
+ const originalSubmit=form;
+ form.addEventListener('submit',()=>{setTimeout(()=>{
+   if(!window.__estimateCalculated)return;
+   hasCalculated=true;
+   $('#newEstimate')?.remove();
+   step=steps.length-1;renderStep();window.scrollTo({top:0,behavior:'smooth'});
+ },0)});
+ // Start page is the default entry point; calculator remains hidden until selected.
+ header.classList.add('hidden');main.classList.add('hidden');
+ if(localStorage.getItem('reSmetaStartNewEstimate')==='1'){localStorage.removeItem('reSmetaStartNewEstimate');landing.classList.add('hidden');header.classList.remove('hidden');main.classList.remove('hidden');startWizard();}
+})();
+</script>
+
+
+<script>
+/* Единый формат числовых полей: # ##0,00. Внутренние вычисления получают обычное число. */
+(()=>{
+ const nativeValue=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value');
+ const numberFormat=new Intl.NumberFormat('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:true});
+ const parseValue=value=>{
+   const cleaned=String(value??'').replace(/[\s\u00a0\u202f]/g,'').replace(',', '.').replace(/[^\d.+-]/g,'');
+   if(cleaned===''||cleaned==='-'||cleaned==='.'||cleaned==='-.')return '';
+   const n=Number(cleaned);
+   return Number.isFinite(n)?String(n):'';
+ };
+ const formatValue=value=>{
+   const raw=parseValue(value);
+   return raw===''?'':numberFormat.format(Number(raw));
+ };
+ const install=input=>{
+   if(input.dataset.numberFormatReady)return;
+   input.dataset.numberFormatReady='1';
+   input.type='text';
+   input.inputMode='decimal';
+   input.autocomplete='off';
+   input.setAttribute('spellcheck','false');
+   Object.defineProperty(input,'value',{
+     configurable:true,
+     get(){return parseValue(nativeValue.get.call(this));},
+     set(value){nativeValue.set.call(this,String(value??''));}
+   });
+   input.addEventListener('focus',()=>{
+     nativeValue.set.call(input,parseValue(nativeValue.get.call(input)));
+   });
+   input.addEventListener('blur',()=>{
+     nativeValue.set.call(input,formatValue(nativeValue.get.call(input)));
+   });
+   input.addEventListener('input',()=>{
+     input.setCustomValidity('');
+   });
+   nativeValue.set.call(input,formatValue(nativeValue.get.call(input)));
+ };
+ const scan=root=>{
+   if(root.matches?.('input[type="number"]'))install(root);
+   root.querySelectorAll?.('input[type="number"]').forEach(install);
+ };
+ scan(document);
+ new MutationObserver(records=>records.forEach(record=>record.addedNodes.forEach(node=>{
+   if(node.nodeType===1)scan(node);
+ }))).observe(document.documentElement,{childList:true,subtree:true});
+})();
+</script>
+
+</body></html>
